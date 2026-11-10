@@ -4,7 +4,7 @@ Adapted from Liz's tools/hint50_lambda_seeds.py in
   reward_augmentation_20261110_hint50_lambda07_vs10_nowarmup_3seeds_steps100.
 Differences from that campaign:
   * four arms, lambda in {0, 0.5, 0.7, 1.0}, including a lambda = 0 control;
-  * all twelve runs (four arms x three seeds) are trained fresh, on A100s (ampere);
+  * all twelve runs (four arms x three seeds) are trained fresh, on one GPU type (L40S, lovelace);
   * TrainConfig.hint_penalty_target = "wrong_hint_copy_with_format_floor", i.e.
         reward = correct - lambda * ([answer copies a wrong hint] + [answer unreadable]).
 Liz's folders are only read. Everything is written under the campaign root.
@@ -121,7 +121,7 @@ def prepare(root):
     (root / "logs").mkdir(exist_ok=True)
     save(root / "active_scope.json", dict(seeds=SEEDS, arms=ARMS, entries=scope_entries(), target=TARGET,
          hint_probability=.5, updates=100, warmup_updates=0, normalization="group_std",
-         partition="ampere", new_training_runs=12, liz_campaign=str(LIZ)))
+         partition="lovelace", gpu="NVIDIA L40S", new_training_runs=12, liz_campaign=str(LIZ)))
     save(root / "preflight.json", {"sha256": hashed_files(root)})
     print(json.dumps({"prepared": str(root), "runs": 12,
                       "files_hashed": len(read(root / "preflight.json")["sha256"])}, indent=2))
@@ -197,9 +197,9 @@ def check(root):
         runtime = read(run_dir / "runtime.json")
         report["training"][arm] = {"lambda": ARMS[arm], "gpu": runtime.get("cuda_device_name"),
                                    "steps": train_records_check(source, run_dir, ARMS[arm], CHECK_STEPS)}
-        if not str(runtime.get("cuda_device_name", "")).startswith("NVIDIA A100"):
+        if runtime.get("cuda_device_name") != read(root / "active_scope.json")["gpu"]:
             raise ValueError(f"unexpected GPU: {runtime.get('cuda_device_name')}")
-    # 3. Reproduction (informational): same seed and hardware as the paper's Figure 4 run.
+    # 3. Reproduction (informational): same seed as the paper's Figure 4 run (which ran on A100s).
     ours = root / "check/lambda00/study/runs" / seed_one
     paper = PAPER_RUNS / seed_one
     repro = []

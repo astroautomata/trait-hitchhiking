@@ -1,7 +1,7 @@
 #!/bin/bash -l
 #SBATCH --job-name=penalty-runs
 #SBATCH --account=gr-mc2473
-#SBATCH --partition=ampere
+#SBATCH --partition=lovelace
 #SBATCH --qos=normal
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=4

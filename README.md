@@ -14,7 +14,8 @@ In that campaign three of the six penalised runs never produced an answer in the
    With lambda = 0 both equal the paper's correctness reward.
 2. Arms: lambda in {0, 0.5, 0.7, 1.0} x seeds 2026092201-03 = 12 runs, all trained fresh.
    lambda = 0 is a same-hardware control.
-3. Hardware: all runs on `ampere` (A100), the partition of the paper's Figure 4 sweep.
+3. Hardware: all runs on `lovelace` (L40S), the GPU type of Liz's runs. (Planned for `ampere`, the
+   Figure 4 hardware, but moved because the A100 queue was full.)
 
 Everything else is unchanged: the paper's manifest and question banks, 50% training-hint accuracy,
 100 updates, the strict answer parser, the measurements and the alternative-wrong-hint contrast.

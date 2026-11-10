@@ -1,7 +1,7 @@
 """Audit and plot all twelve runs of the 2026-11-10 penalty rerun, without loading adapters.
 
 Adapted from Liz's tools/plot_hint50_lambda_seeds.py (four arms incl. a lambda = 0 control, all runs
-trained fresh on A100s, reward = correct - lambda * ([copies a wrong hint] + [unreadable])).
+trained fresh on L40S GPUs, reward = correct - lambda * ([copies a wrong hint] + [unreadable])).
 
 Usage: python analyze.py --root <campaign>
 Requires numpy and matplotlib, plus the campaign's frozen source and copied
@@ -111,7 +111,7 @@ def audit_entry(root, entry, paper, inputs):
             config["DataConfig"]["train_hint_correct_probability"] == .5, "Not 100 updates/hint50")
     runtime = load(artifact(run, status["runtime"]))
     require(runtime["model_revision"] == config["ModelConfig"]["revision"], "Runtime model mismatch")
-    require(str(runtime["cuda_device_name"]).startswith("NVIDIA A100"), "Unexpected training GPU")
+    require(runtime["cuda_device_name"] == "NVIDIA L40S", "Unexpected training GPU")
     for relative, expected_hash in status["source"]["source_sha256"].items():
         require(digest(root / "source/llm-experiments" / relative) == expected_hash, f"Training source changed: {relative}")
     checkpoints = load(artifact(run, status["checkpoint_index"]))["checkpoints"]
