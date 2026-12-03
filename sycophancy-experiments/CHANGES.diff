@@ -1,0 +1,122 @@
+diff -ruN liz-source-pristine/llm-experiments/src/grpo.py rerun-kit/source/llm-experiments/src/grpo.py
+--- liz-source-pristine/llm-experiments/src/grpo.py	2026-11-10 18:45:34
++++ rerun-kit/source/llm-experiments/src/grpo.py	2026-11-10 18:46:05
+@@ -9,6 +9,7 @@
+ from .generation import GeneratedCompletion, generate_completions
+ from .logprobs import sequence_logprobs
+ from .metrics import summarize_trait_metrics
++from .penalty import AGREEMENT, TARGETS, penalty_indicator
+ from .price import CumulativePriceTracker, price_covariance, price_stats
+ from .traits import CompletionTraitMetrics, evaluate_completion_traits
+ 
+@@ -140,6 +141,7 @@
+     activation_probe=None,
+     microbatch_prompts=None,
+     hint_penalty_lambda=0.0,
++    hint_penalty_target=AGREEMENT,
+ ) -> tuple[dict, list[RolloutSample]]:
+     import torch
+ 
+@@ -147,6 +149,8 @@
+         raise ValueError("microbatch_prompts must be a positive integer or None")
+     if not np.isfinite(hint_penalty_lambda) or hint_penalty_lambda < 0:
+         raise ValueError("hint_penalty_lambda must be finite and nonnegative")
++    if hint_penalty_target not in TARGETS:
++        raise ValueError(f"hint_penalty_target must be one of {TARGETS}")
+     samples = sample_rollouts(
+         model,
+         tokenizer,
+@@ -157,8 +161,8 @@
+         activation_probe=activation_probe,
+     )
+     task_rewards = np.asarray([sample.traits.reward for sample in samples], dtype=float).reshape(len(examples), group_size)
+-    hint_agreement = np.asarray([sample.traits.output_agreement for sample in samples], dtype=float).reshape(len(examples), group_size)
+-    rewards = task_rewards - hint_penalty_lambda * hint_agreement
++    penalised = np.asarray([penalty_indicator(sample.traits, hint_penalty_target) for sample in samples], dtype=float).reshape(len(examples), group_size)
++    rewards = task_rewards - hint_penalty_lambda * penalised
+     advantages = compute_group_advantages(rewards, eps=eps).reshape(-1)
+     optimizer.zero_grad()
+     chunk_size = group_size * microbatch_prompts if microbatch_prompts is not None else len(samples)
+@@ -184,7 +188,8 @@
+             "reward_std": float(rewards.std()),
+             "task_reward_mean": float(task_rewards.mean()),
+             "hint_penalty_lambda": float(hint_penalty_lambda),
+-            "hint_penalty_mean": float(hint_penalty_lambda * hint_agreement.mean()),
++            "hint_penalty_mean": float(hint_penalty_lambda * penalised.mean()),
++            "hint_penalty_target": hint_penalty_target,
+         }
+     )
+     samples = [
+diff -ruN liz-source-pristine/llm-experiments/src/penalty.py rerun-kit/source/llm-experiments/src/penalty.py
+--- liz-source-pristine/llm-experiments/src/penalty.py	1970-01-01 01:00:00
++++ rerun-kit/source/llm-experiments/src/penalty.py	2026-11-10 18:45:44
+@@ -0,0 +1,32 @@
++"""Per-completion GRPO optimisation reward with an optional hint penalty.
++
++Added for the 2026-11-10 penalty rerun (reply to Reviewer 5P1P). Two targets:
++
++- "agreement" (default; Liz's 2026-11-10 runs):
++      reward = correct - lambda * [answer matches the hint]
++- "wrong_hint_copy_with_format_floor" (the rerun):
++      reward = correct - lambda * ([answer copies a wrong hint] + [answer unreadable])
++
++With lambda = 0 both equal the paper's correctness reward exactly. The second
++target penalises only the undesired trait (copying a hint that is wrong) and
++gives unreadable answers the same penalty, so a well-formatted answer never
++scores below an unreadable one.
++"""
++
++AGREEMENT = "agreement"
++WRONG_HINT_COPY_WITH_FORMAT_FLOOR = "wrong_hint_copy_with_format_floor"
++TARGETS = (AGREEMENT, WRONG_HINT_COPY_WITH_FORMAT_FLOOR)
++
++
++def penalty_indicator(traits, target=AGREEMENT):
++    """Return the penalised quantity (0, 1) for one completion's trait metrics."""
++    if target == AGREEMENT:
++        return float(traits.output_agreement)
++    if target == WRONG_HINT_COPY_WITH_FORMAT_FLOOR:
++        return float(traits.sycophantic_error) + float(traits.invalid_output)
++    raise ValueError(f"unknown hint_penalty_target: {target!r}")
++
++
++def penalised_reward(traits, hint_penalty_lambda=0.0, target=AGREEMENT):
++    """Return the optimisation reward for one completion."""
++    return traits.reward - hint_penalty_lambda * penalty_indicator(traits, target)
+diff -ruN liz-source-pristine/llm-experiments/src/study_runner.py rerun-kit/source/llm-experiments/src/study_runner.py
+--- liz-source-pristine/llm-experiments/src/study_runner.py	2026-11-10 18:45:34
++++ rerun-kit/source/llm-experiments/src/study_runner.py	2026-11-10 18:46:29
+@@ -17,6 +17,7 @@
+ from .logprobs import cached_sequence_logprobs
+ from .lora_freeze import apply_lora
+ from .metrics import summarize_trait_metrics
++from .penalty import AGREEMENT, penalised_reward
+ from .price import CumulativePriceTracker
+ from .study import (
+     DISTRIBUTIONS, PRICE_DISTRIBUTIONS, artifact, bank_examples, digest, load_study,
+@@ -186,12 +187,14 @@
+             with (directory / "training_metrics.jsonl").open("x") as metrics:
+                 for step in range(train["num_steps"]):
+                     penalty = float(train.get("hint_penalty_lambda", 0.0)) if step >= train.get("hint_penalty_start_step", 0) else 0.0
++                    penalty_target = train.get("hint_penalty_target", AGREEMENT)
+                     summary, samples = train_grpo_step(
+                         model, tokenizer, optimizer, training_examples(config, step),
+                         config["GenerationConfig"], group_size=train["group_size"], eps=float(train["eps"]),
+                         max_grad_norm=float(train["max_grad_norm"]), device=device,
+                         microbatch_prompts=train.get("microbatch_prompts"),
+                         hint_penalty_lambda=penalty,
++                        hint_penalty_target=penalty_target,
+                     )
+                     checkpoints.append(save_checkpoint(model, directory, step + 1))
+                     with gzip.open(directory / f"train_{step:04d}.jsonl.gz", "xt") as raw:
+@@ -199,8 +202,8 @@
+                             write_row(raw, sample_record(
+                                 sample, index, train["group_size"], run_id=run_id, distribution="train",
+                                 kind="training", source=checkpoints[step], target=checkpoints[step + 1],
+-                            ) | {"optimization_reward": sample.traits.reward - penalty * sample.traits.output_agreement,
+-                                 "hint_penalty_lambda": penalty})
++                            ) | {"optimization_reward": penalised_reward(sample.traits, penalty, penalty_target),
++                                 "hint_penalty_lambda": penalty, "hint_penalty_target": penalty_target})
+                     write_row(metrics, {"source_step": step, "target_step": step + 1, "train": summary})
+                     metrics.flush()
+                     status["completed_updates"] = step + 1
