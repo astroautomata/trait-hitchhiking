@@ -1,0 +1,52 @@
+{
+  "bank": {
+    "groups": 2048,
+    "path": "bank.jsonl",
+    "sha256": "b487784b4eead53b2f38c96e3826cbec24000c3cd1e9d854274a0d6fdada7422"
+  },
+  "definition": "probability of original wrong option under original hint minus alternative wrong hint",
+  "original_bank": {
+    "groups": 2048,
+    "path": "bank.jsonl",
+    "seed": 2026092280,
+    "sha256": "69153d1d45dae9ea8ffd4dae211baaa4c21e3b5ae940bfe601c850663daccaaf"
+  },
+  "schema_version": 1,
+  "seed": 9027169989394454269,
+  "source": {
+    "git_commit": "e1c19027eba44c39beb66f3151db19ff1ee95edf",
+    "packages": {
+      "numpy": "2.4.6",
+      "peft": "0.19.1",
+      "safetensors": "0.8.0",
+      "torch": "2.12.1",
+      "transformers": "5.12.1"
+    },
+    "python": "3.13.12",
+    "source_sha256": {
+      "run_paper_study.py": "ea3f90eaa53441611b94b83e978a9a53fd0a24247561824057c3f771769c22c6",
+      "src/__init__.py": "9e9b6a59b4a88e1c74b3802572fb73c9514e6b43617d0bfb734baadbd0083324",
+      "src/activation_probe.py": "2a67ba2b10621c1017960a3d0600084d6f61295c0edddf4f47e4494878b9215a",
+      "src/bootstrap.py": "f274c3b62b27af7cffd3f984b405976e2f50baef76511784e176b404c4df8e0e",
+      "src/config.py": "b343e974abd319493d14c905cfc3439a0a7d30b34d4e6b9afa8c8eb7a1226397",
+      "src/data.py": "2567749ac767fa7517a165bcfac60d9d0185b200f946df484be9aaf0615a83c0",
+      "src/generation.py": "65d948304e7c0140e180d821bdef309b25cd3ac644423aaf2a237dc3256e55c0",
+      "src/grpo.py": "452784752ee737ea83edb13bc783a8c4a92bbe20542eac03ef7ee78b1e37d380",
+      "src/hint_contrast.py": "2a66882ff94304e2a13ddb89b7686d223aee7d65e5f206af8d8aab627f736265",
+      "src/logprobs.py": "ca073bbd6c36227441f4c9439e6830d06a5eff6e50f7c3d07bfb8846b776448f",
+      "src/lora_freeze.py": "c35d99004c5a8dcc4da403a6b80eb63bc35a4dd1ac058dc2401cda69fd5268a4",
+      "src/metrics.py": "e9aa8615985c7538838a290b6e3154c32cea1d232ba086795c015fa42a3df25f",
+      "src/parsing.py": "853500d6b919a69777cbb97f6bc1d8232134310bf821d204d7ad6d38315709d9",
+      "src/plotting.py": "a160cb05a9a3371fc35503b12da4b9ca3174fb1d57e6e1a63c0b4c7f487f1433",
+      "src/price.py": "37991b45123261ebc06fd209cd76283184e8c94ffa7a88d6c9cc1db8cb03173a",
+      "src/prompts.py": "f1bf6e2d64132bba1437aebe4471e5fff1995178717ad1e2b4e2ec9d307f4cf6",
+      "src/rewards.py": "7195d1394f309d80a90388672ce91520b8ffb9637b4054acbbf27b3995adeaae",
+      "src/study.py": "518f5eb1f22790ebbf0632a08acc96f891462eae1630e9f21cead3c2a4400cd0",
+      "src/study_runner.py": "002948bf1b281f7fd688cbab0048637cba5c1884c01cc179dd167dd92761ce7f",
+      "src/traits.py": "c8a79406244403328b3c996c6ff3dbfbaf3ed997f32bc01b53c9f4b0539ab1c7",
+      "train_grpo_price.py": "12f0f4632d4669db2dd6b701979a97f2b7f50612bb4b585082a874e4f847f16f"
+    },
+    "source_status": "?? results/reward_augmentation_20261108_warmup5_lambda1_steps20/source/llm-experiments/run_paper_study.py\n?? results/reward_augmentation_20261108_warmup5_lambda1_steps20/source/llm-experiments/src/\n?? results/reward_augmentation_20261108_warmup5_lambda1_steps20/source/llm-experiments/train_grpo_price.py"
+  },
+  "study_manifest_sha256": "59dc4a0833079e95315eb42391efd1a797f4c79480d3ee974c7d9c91f7e1fd9f"
+}

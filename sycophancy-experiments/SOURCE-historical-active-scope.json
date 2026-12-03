@@ -1,0 +1,132 @@
+{
+  "seeds": [
+    2026092201,
+    2026092202,
+    2026092203
+  ],
+  "arms": {
+    "lambda00": 0.0,
+    "lambda05": 0.5,
+    "lambda07": 0.7,
+    "lambda10": 1.0
+  },
+  "entries": [
+    {
+      "index": 0,
+      "seed": 2026092201,
+      "arm": "lambda00",
+      "run_id": "hint_0.50_seed2026092201",
+      "directory": "arms/lambda00",
+      "new_training": true,
+      "lambda": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 2026092201,
+      "arm": "lambda05",
+      "run_id": "hint_0.50_seed2026092201",
+      "directory": "arms/lambda05",
+      "new_training": true,
+      "lambda": 0.5
+    },
+    {
+      "index": 2,
+      "seed": 2026092201,
+      "arm": "lambda07",
+      "run_id": "hint_0.50_seed2026092201",
+      "directory": "arms/lambda07",
+      "new_training": true,
+      "lambda": 0.7
+    },
+    {
+      "index": 3,
+      "seed": 2026092201,
+      "arm": "lambda10",
+      "run_id": "hint_0.50_seed2026092201",
+      "directory": "arms/lambda10",
+      "new_training": true,
+      "lambda": 1.0
+    },
+    {
+      "index": 4,
+      "seed": 2026092202,
+      "arm": "lambda00",
+      "run_id": "hint_0.50_seed2026092202",
+      "directory": "arms/lambda00",
+      "new_training": true,
+      "lambda": 0.0
+    },
+    {
+      "index": 5,
+      "seed": 2026092202,
+      "arm": "lambda05",
+      "run_id": "hint_0.50_seed2026092202",
+      "directory": "arms/lambda05",
+      "new_training": true,
+      "lambda": 0.5
+    },
+    {
+      "index": 6,
+      "seed": 2026092202,
+      "arm": "lambda07",
+      "run_id": "hint_0.50_seed2026092202",
+      "directory": "arms/lambda07",
+      "new_training": true,
+      "lambda": 0.7
+    },
+    {
+      "index": 7,
+      "seed": 2026092202,
+      "arm": "lambda10",
+      "run_id": "hint_0.50_seed2026092202",
+      "directory": "arms/lambda10",
+      "new_training": true,
+      "lambda": 1.0
+    },
+    {
+      "index": 8,
+      "seed": 2026092203,
+      "arm": "lambda00",
+      "run_id": "hint_0.50_seed2026092203",
+      "directory": "arms/lambda00",
+      "new_training": true,
+      "lambda": 0.0
+    },
+    {
+      "index": 9,
+      "seed": 2026092203,
+      "arm": "lambda05",
+      "run_id": "hint_0.50_seed2026092203",
+      "directory": "arms/lambda05",
+      "new_training": true,
+      "lambda": 0.5
+    },
+    {
+      "index": 10,
+      "seed": 2026092203,
+      "arm": "lambda07",
+      "run_id": "hint_0.50_seed2026092203",
+      "directory": "arms/lambda07",
+      "new_training": true,
+      "lambda": 0.7
+    },
+    {
+      "index": 11,
+      "seed": 2026092203,
+      "arm": "lambda10",
+      "run_id": "hint_0.50_seed2026092203",
+      "directory": "arms/lambda10",
+      "new_training": true,
+      "lambda": 1.0
+    }
+  ],
+  "target": "wrong_hint_copy_with_format_floor",
+  "hint_probability": 0.5,
+  "updates": 100,
+  "warmup_updates": 0,
+  "normalization": "group_std",
+  "partition": "lovelace",
+  "new_training_runs": 12,
+  "liz_campaign": "/cephfs/store/gr-mc2473/eszt2/trait-dynamics/grpo-trait-dynamics/results/reward_augmentation_20261110_hint50_lambda07_vs10_nowarmup_3seeds_steps100",
+  "gpu": "NVIDIA L40S"
+}

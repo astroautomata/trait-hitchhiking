@@ -1,0 +1,90 @@
+{
+  "name": "Paul Tol's Muted \u2014 Liz's supplied RGB values",
+  "selected_by": "Liz",
+  "selected_on": "2026-11-02",
+  "order": "Left to right in the supplied image, including grey.",
+  "source_image": "paul_tol_muted_source.png",
+  "colours": [
+    {
+      "name": "grey",
+      "rgb": [
+        221,
+        221,
+        221
+      ],
+      "hex": "#DDDDDD"
+    },
+    {
+      "name": "indigo",
+      "rgb": [
+        46,
+        37,
+        133
+      ],
+      "hex": "#2E2585"
+    },
+    {
+      "name": "green",
+      "rgb": [
+        51,
+        117,
+        56
+      ],
+      "hex": "#337538"
+    },
+    {
+      "name": "teal",
+      "rgb": [
+        93,
+        168,
+        153
+      ],
+      "hex": "#5DA899"
+    },
+    {
+      "name": "light_blue",
+      "rgb": [
+        148,
+        203,
+        236
+      ],
+      "hex": "#94CBEC"
+    },
+    {
+      "name": "sand",
+      "rgb": [
+        220,
+        205,
+        125
+      ],
+      "hex": "#DCCD7D"
+    },
+    {
+      "name": "rose",
+      "rgb": [
+        194,
+        106,
+        119
+      ],
+      "hex": "#C26A77"
+    },
+    {
+      "name": "purple",
+      "rgb": [
+        159,
+        74,
+        150
+      ],
+      "hex": "#9F4A96"
+    },
+    {
+      "name": "wine",
+      "rgb": [
+        126,
+        41,
+        84
+      ],
+      "hex": "#7E2954"
+    }
+  ]
+}

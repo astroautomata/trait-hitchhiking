@@ -1,0 +1,2 @@
+# Liz-selected categorical palette. Exact RGB values from paul_tol_muted.json.
+axes.prop_cycle: cycler('color', ["#DDDDDD", "#2E2585", "#337538", "#5DA899", "#94CBEC", "#DCCD7D", "#C26A77", "#9F4A96", "#7E2954"])

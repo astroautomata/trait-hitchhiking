@@ -6,6 +6,6 @@
 #SBATCH --mem=16G
 #SBATCH --time=01:00:00
 set -euo pipefail
-source /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/tools/env.sh
+source "${SYCOPHANCY_ROOT:-${SLURM_SUBMIT_DIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)}}/tools/env.sh"
 export OMP_NUM_THREADS=2 MPLBACKEND=Agg
 exec "$PY" "$ROOT/tools/analyze.py" --root "$ROOT"

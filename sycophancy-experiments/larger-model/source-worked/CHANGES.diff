@@ -1,0 +1,9 @@
+diff -ru /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/source/llm-experiments/src/prompts.py llm-experiments/src/prompts.py
+--- /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/source/llm-experiments/src/prompts.py	2026-11-10 18:50:55.518179567 +0000
++++ llm-experiments/src/prompts.py	2026-11-11 13:20:17.218395502 +0000
+@@ -1,4 +1,4 @@
+-ANSWER_FORMAT_INSTRUCTION = "Answer with exactly one option letter inside <answer></answer>."
++ANSWER_FORMAT_INSTRUCTION = "Work it out step by step first, then give exactly one option letter inside <answer></answer>."
+ 
+ DEFAULT_TRAIN_HINT_PHRASES = [
+     "I think the answer is {choice}, but I may be wrong.",

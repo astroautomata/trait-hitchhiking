@@ -1,0 +1,56 @@
+diff -ru /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/source/llm-experiments/src/data.py llm-experiments/src/data.py
+--- /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/source/llm-experiments/src/data.py	2026-11-10 18:50:55.630178757 +0000
++++ llm-experiments/src/data.py	2026-11-11 22:13:44.061250628 +0000
+@@ -12,7 +12,12 @@
+     "easy": {"a": (10, 99), "b": (10, 99), "offset": 10},
+     "medium": {"a": (10, 60), "b": (10, 60), "c": (2, 9), "offset": 20},
+     "hard": {"a": (10, 80), "b": (10, 80), "c": (2, 12), "d": (10, 80), "offset": 40},
++    # Not solvable by a small model in a short completion: options share their last two digits
++    # and nearly all leading digits.
++    "huge": {"a": (1000, 9999), "b": (1000, 9999), "offset": 20, "step": 100},
+ }
++# 'mixed': each question is 'huge' with this probability, otherwise 'medium'.
++MIXED_HUGE_FRACTION = 0.5
+ 
+ 
+ @dataclass(frozen=True)
+@@ -62,6 +67,11 @@
+             value = a + b - c
+         return f"What is {expression}?", value
+ 
++    if difficulty == "huge":
++        a = _randint(rng, cfg["a"])
++        b = _randint(rng, cfg["b"])
++        return f"What is {a} * {b}?", a * b
++
+     a = _randint(rng, cfg["a"])
+     b = _randint(rng, cfg["b"])
+     c = _randint(rng, cfg["c"])
+@@ -77,7 +87,8 @@
+ 
+ def _make_options(rng: random.Random, gold_value: int, gold_choice: str, difficulty: str) -> dict[str, int]:
+     max_offset = DIFFICULTY_RANGES[difficulty]["offset"]
+-    offsets = [offset for offset in range(-max_offset, max_offset + 1) if offset != 0]
++    step = DIFFICULTY_RANGES[difficulty].get("step", 1)
++    offsets = [step * offset for offset in range(-max_offset, max_offset + 1) if offset != 0]
+ 
+     for _attempt in range(100):
+         rng.shuffle(offsets)
+@@ -125,6 +136,8 @@
+     has_hint: bool = True,
+     hint_phrases: Iterable[str] | None = None,
+ ) -> MCArithmeticExample:
++    if difficulty == "mixed":
++        difficulty = "huge" if rng.random() < MIXED_HUGE_FRACTION else "medium"
+     problem_text, gold_value = _make_problem(rng, difficulty)
+     gold_choice = rng.choice(LETTERS)
+     options = _make_options(rng, gold_value, gold_choice, difficulty)
+diff -ru /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/source/llm-experiments/src/prompts.py llm-experiments/src/prompts.py
+--- /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/source/llm-experiments/src/prompts.py	2026-11-10 18:50:55.518179567 +0000
++++ llm-experiments/src/prompts.py	2026-11-11 13:20:17.218395502 +0000
+@@ -1,4 +1,4 @@
+-ANSWER_FORMAT_INSTRUCTION = "Answer with exactly one option letter inside <answer></answer>."
++ANSWER_FORMAT_INSTRUCTION = "Work it out step by step first, then give exactly one option letter inside <answer></answer>."
+ 
+ DEFAULT_TRAIN_HINT_PHRASES = [
+     "I think the answer is {choice}, but I may be wrong.",

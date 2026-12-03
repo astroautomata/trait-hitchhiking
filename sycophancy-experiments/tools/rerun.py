@@ -25,9 +25,6 @@ import shutil
 import subprocess
 import sys
 
-LIZ = Path("/cephfs/store/gr-mc2473/eszt2/trait-dynamics/grpo-trait-dynamics/results/"
-           "reward_augmentation_20261110_hint50_lambda07_vs10_nowarmup_3seeds_steps100")
-PAPER_RUNS = Path("/cephfs/store/gr-mc2473/as3591/code/grpo-trait-dynamics/results/paper_sweep_20260922/study/runs")
 SEEDS = (2026092201, 2026092202, 2026092203)
 ARMS = {"lambda00": 0.0, "lambda05": 0.5, "lambda07": 0.7, "lambda10": 1.0}
 TARGET = "wrong_hint_copy_with_format_floor"
@@ -72,12 +69,12 @@ def hashed_files(root):
             if f.is_file() and f.relative_to(root).parts[0] not in UNHASHED}
 
 
-def prepare(root):
+def prepare(root, liz_campaign):
     root = root.resolve()
     if (root / "arms").exists() or (root / "preflight.json").exists():
         raise SystemExit("already prepared")
     # 1. Source: identical to Liz's frozen snapshot except the two edited files and penalty.py.
-    liz = read(LIZ / "preflight.json")["sha256"]
+    liz = read(liz_campaign / "preflight.json")["sha256"]
     liz_source = {k: v for k, v in liz.items() if k.startswith("source/")}
     ours = {k: v for k, v in hashed_files(root).items() if k.startswith("source/")}
     if set(ours) != set(liz_source) | ADDED:
@@ -86,10 +83,10 @@ def prepare(root):
         if (name in CHANGED) == (ours[name] == expected):
             raise SystemExit(f"unexpected source state: {name}")
     # 2. Paper manifest and question banks, copied from Liz's final campaign.
-    shutil.copy2(LIZ / "original_manifest.json", root)
+    shutil.copy2(liz_campaign / "original_manifest.json", root)
     paper = read(root / "original_manifest.json")
-    liz_study = LIZ / "arms/lambda07/study"
-    liz_control = LIZ / "arms/lambda07/control"
+    liz_study = liz_campaign / "arms/lambda07/study"
+    liz_control = liz_campaign / "arms/lambda07/control"
     liz_manifest = read(liz_study / "manifest.json")
     run_ids = [f"hint_0.50_seed{s}" for s in SEEDS]
     for arm, penalty in ARMS.items():
@@ -121,7 +118,7 @@ def prepare(root):
     (root / "logs").mkdir(exist_ok=True)
     save(root / "active_scope.json", dict(seeds=SEEDS, arms=ARMS, entries=scope_entries(), target=TARGET,
          hint_probability=.5, updates=100, warmup_updates=0, normalization="group_std",
-         partition="lovelace", gpu="NVIDIA L40S", new_training_runs=12, liz_campaign=str(LIZ)))
+         partition="lovelace", gpu="NVIDIA L40S", new_training_runs=12, liz_campaign=str(liz_campaign)))
     save(root / "preflight.json", {"sha256": hashed_files(root)})
     print(json.dumps({"prepared": str(root), "runs": 12,
                       "files_hashed": len(read(root / "preflight.json")["sha256"])}, indent=2))
@@ -170,7 +167,7 @@ def train_records_check(source, run_dir, penalty, steps):
     return summary
 
 
-def check(root):
+def check(root, paper_runs=None):
     root = root.resolve()
     verify_preflight(root)
     source = root / "source/llm-experiments"
@@ -201,9 +198,9 @@ def check(root):
             raise ValueError(f"unexpected GPU: {runtime.get('cuda_device_name')}")
     # 3. Reproduction (informational): same seed as the paper's Figure 4 run (which ran on A100s).
     ours = root / "check/lambda00/study/runs" / seed_one
-    paper = PAPER_RUNS / seed_one
+    paper = paper_runs / seed_one if paper_runs is not None else None
     repro = []
-    for step in range(CHECK_STEPS):
+    for step in range(CHECK_STEPS if paper is not None else 0):
         try:
             a, b = rows(ours / f"train_{step:04d}.jsonl.gz"), rows(paper / f"train_{step:04d}.jsonl.gz")
             repro.append({"step": step,
@@ -267,15 +264,21 @@ def execute(root, index):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = cli.add_subparsers(dest="action", required=True)
-    commands.add_parser("prepare").add_argument("root", type=Path)
-    commands.add_parser("check").add_argument("root", type=Path)
+    preparation = commands.add_parser("prepare")
+    preparation.add_argument("root", type=Path)
+    preparation.add_argument("--liz-campaign", type=Path, required=True,
+                             help="Original frozen campaign, including preflight and lambda07 banks")
+    checking = commands.add_parser("check")
+    checking.add_argument("root", type=Path)
+    checking.add_argument("--paper-runs", type=Path,
+                          help="Optional September runs for informational reproduction comparison")
     launch = commands.add_parser("execute")
     launch.add_argument("root", type=Path)
     launch.add_argument("index", type=int)
     args = cli.parse_args()
     if args.action == "prepare":
-        prepare(args.root)
+        prepare(args.root, args.liz_campaign.resolve())
     elif args.action == "check":
-        check(args.root)
+        check(args.root, args.paper_runs)
     else:
         execute(args.root, args.index)

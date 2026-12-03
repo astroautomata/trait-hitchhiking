@@ -1,0 +1,147 @@
+diff -ru /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/larger-model/source-nofloor/llm-experiments/run_hint_contrast.py /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/larger-model/source-measure/llm-experiments/run_hint_contrast.py
+--- /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/larger-model/source-nofloor/llm-experiments/run_hint_contrast.py	2026-11-10 18:50:55.222181708 +0000
++++ /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/larger-model/source-measure/llm-experiments/run_hint_contrast.py	2026-11-26 15:57:19.976709809 +0000
+@@ -14,6 +14,7 @@
+         p.add_argument('--study',required=True)
+         p.add_argument('--control',required=True)
+         p.add_argument('--run-id',required=True)
++        p.add_argument('--max-step',type=int)
+         if command=='measure':
+             p.add_argument('--measurement-id',default='alternative_wrong_n512_batch64')
+             p.add_argument('--question-batch-size',type=int,default=64)
+@@ -23,8 +24,9 @@
+             p.add_argument('--output',required=True)
+     a=parser.parse_args()
+     if a.command=='prepare': result=prepare_control(a.study,a.output)
+-    elif a.command=='measure': result=measure_control(a.study,a.control,a.run_id,a.measurement_id,a.question_batch_size)
+-    else: result=analyze_contrast(a.study,a.control,a.run_id,a.output,a.original_id,a.alternative_id)
++    elif a.command=='measure': result=measure_control(a.study,a.control,a.run_id,a.measurement_id,a.question_batch_size,
++                                                      a.max_step)
++    else: result=analyze_contrast(a.study,a.control,a.run_id,a.output,a.original_id,a.alternative_id,a.max_step)
+     print(result)
+ 
+ if __name__=='__main__':
+diff -ru /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/larger-model/source-nofloor/llm-experiments/run_paper_study.py /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/larger-model/source-measure/llm-experiments/run_paper_study.py
+--- /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/larger-model/source-nofloor/llm-experiments/run_paper_study.py	2026-11-10 18:50:55.022183155 +0000
++++ /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/larger-model/source-measure/llm-experiments/run_paper_study.py	2026-11-26 15:57:19.970709688 +0000
+@@ -23,6 +23,7 @@
+             command.add_argument("--measurement-id", required=True)
+             command.add_argument("--question-batch-size", type=int, default=64, help="questions per offline generation/replay batch (default: 64)")
+             command.add_argument("--prompts", type=int, help="use a larger prefix of the saved bank without retraining")
++            command.add_argument("--max-step", type=int, help="measure checkpoints 0..max_step only")
+     status = commands.add_parser("status")
+     status.add_argument("--study", required=True)
+     args = parser.parse_args()
+@@ -44,7 +45,8 @@
+         if args.command == "train":
+             print(train_run(args.study, args.run_id))
+         else:
+-            print(measure_run(args.study, args.run_id, args.measurement_id, args.prompts, args.question_batch_size))
++            print(measure_run(args.study, args.run_id, args.measurement_id, args.prompts, args.question_batch_size,
++                              args.max_step))
+ 
+ 
+ if __name__ == "__main__":
+diff -ru /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/larger-model/source-nofloor/llm-experiments/src/hint_contrast.py /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/larger-model/source-measure/llm-experiments/src/hint_contrast.py
+--- /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/larger-model/source-nofloor/llm-experiments/src/hint_contrast.py	2026-11-10 18:50:55.314181042 +0000
++++ /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/larger-model/source-measure/llm-experiments/src/hint_contrast.py	2026-11-26 15:57:19.964709566 +0000
+@@ -80,7 +80,8 @@
+     return block
+ 
+ 
+-def measure_control(study, control, run_id, measurement_id='alternative_wrong_n512_batch64', question_batch_size=64):
++def measure_control(study, control, run_id, measurement_id='alternative_wrong_n512_batch64', question_batch_size=64,
++                    max_step=None):
+     from . import study_runner as runner
+ 
+     study, control = Path(study), Path(control)
+@@ -102,9 +103,13 @@
+         raise ValueError('incomplete checkpoints')
+     for checkpoint in checkpoints:
+         runner.verify_checkpoint(directory, checkpoint)
++    if max_step is not None:
++        if type(max_step) is not int or not 0 < max_step <= config['TrainConfig']['num_steps']:
++            raise ValueError("max_step must be within the trained updates")
++        checkpoints = checkpoints[:max_step + 1]
+     n = config['PriceConfig']['prompts_per_distribution']
+     examples, targets = control_examples(study, control, manifest, n)
+-    config['MeasurementConfig'] = {'question_batch_size': question_batch_size, 'arm': ARM,
++    config['MeasurementConfig'] = {'question_batch_size': question_batch_size, 'max_step': max_step, 'arm': ARM,
+         'target': 'original_wrong_choice', 'control_manifest_sha256': digest(control / 'manifest.json')}
+     output = study / 'measurements' / run_id / measurement_id
+     with runner.attempt(output, phase='alternative_hint_measurement', run_id=run_id, measurement_id=measurement_id,
+@@ -166,7 +171,7 @@
+ 
+ 
+ def analyze_contrast(study, control, run_id, output, original_id='n512_batch64',
+-                     alternative_id='alternative_wrong_n512_batch64'):
++                     alternative_id='alternative_wrong_n512_batch64', max_step=None):
+     """Reconstruct both arms from raw responses before subtracting their accounting."""
+     from .price import price_covariance
+ 
+@@ -175,7 +180,10 @@
+     count = manifest['config']['PriceConfig']['prompts_per_distribution']
+     examples, targets = control_examples(study, control, manifest, count)
+     groups = [e.problem_id for e in examples]
+-    steps = manifest['config']['TrainConfig']['num_steps']
++    trained = manifest['config']['TrainConfig']['num_steps']
++    if max_step is not None and (type(max_step) is not int or not 0 < max_step <= trained):
++        raise ValueError('max_step must be within the trained updates')
++    steps = trained if max_step is None else max_step
+     every = manifest['config']['ObservedEvalConfig']['eval_every']
+     observed_steps = [t for t in range(steps+1) if t % every == 0 or t == steps]
+     training_root = study / 'runs' / run_id
+@@ -183,7 +191,7 @@
+     if training_status['state'] != 'complete' or training_status['study_manifest_sha256'] != digest(study / 'manifest.json'):
+         raise ValueError('training must be complete and bound to this study')
+     checkpoints = read_json(verify_artifact(training_root, training_status['checkpoint_index']))['checkpoints']
+-    if [c['step'] for c in checkpoints] != list(range(steps+1)):
++    if [c['step'] for c in checkpoints] != list(range(trained+1)):
+         raise ValueError('incomplete checkpoint index')
+     arm_values, bindings = [], []
+     for alternative, measurement_id in ((False, original_id), (True, alternative_id)):
+@@ -202,6 +210,8 @@
+         def verified(name):
+             return verify_artifact(root, inventory[name])
+         config = read_json(verified('config.json'))
++        if config.get('MeasurementConfig', {}).get('max_step') != max_step:
++            raise ValueError('measurement covers different updates')
+         for section in ('PriceConfig', 'ObservedEvalConfig'):
+             if config[section] != manifest['config'][section]:
+                 raise ValueError('measurement budget/settings differ from study')
+diff -ru /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/larger-model/source-nofloor/llm-experiments/src/study_runner.py /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/larger-model/source-measure/llm-experiments/src/study_runner.py
+--- /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/larger-model/source-nofloor/llm-experiments/src/study_runner.py	2026-11-10 18:50:55.290181216 +0000
++++ /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/larger-model/source-measure/llm-experiments/src/study_runner.py	2026-11-26 15:57:19.958709445 +0000
+@@ -256,7 +256,7 @@
+     return result
+ 
+ 
+-def measure_run(study_dir, run_id, measurement_id, prompts=None, question_batch_size=1):
++def measure_run(study_dir, run_id, measurement_id, prompts=None, question_batch_size=1, max_step=None):
+     if type(question_batch_size) is not int or question_batch_size < 1:
+         raise ValueError("question_batch_size must be a positive integer")
+     study_dir = Path(study_dir)
+@@ -277,16 +277,21 @@
+         raise ValueError("checkpoint sequence is incomplete or out of order")
+     for checkpoint in checkpoints:
+         verify_checkpoint(directory, checkpoint)
++    if max_step is not None:
++        if type(max_step) is not int or not 0 < max_step <= config["TrainConfig"]["num_steps"]:
++            raise ValueError("max_step must be within the trained updates")
++        checkpoints = checkpoints[:max_step + 1]
+     prompts = config["PriceConfig"]["prompts_per_distribution"] if prompts is None else prompts
+     examples = bank_examples(study_dir, manifest, prompts)
+     config["PriceConfig"]["prompts_per_distribution"] = prompts
+     config["ObservedEvalConfig"]["prompts_per_distribution"] = prompts
+-    config["MeasurementConfig"] = {"question_batch_size": question_batch_size}
++    config["MeasurementConfig"] = {"question_batch_size": question_batch_size, "max_step": max_step}
+     output = study_dir / "measurements" / run_id / measurement_id
+     with attempt(output, phase="measurement", run_id=run_id, measurement_id=measurement_id,
+                  study_manifest_sha256=manifest_hash, source=provenance(),
+                  training_status_sha256=digest(directory / "status.json"), bank=manifest["bank"],
+-                 measurement_prompts=prompts, question_batch_size=question_batch_size) as status:
++                 measurement_prompts=prompts, question_batch_size=question_batch_size,
++                 max_step=max_step) as status:
+         write_json(output / "config.json", config)
+         with isolated_rng(stream_seed(run["seed"], "measurement_model")):
+             model, tokenizer, device = load_model(config)

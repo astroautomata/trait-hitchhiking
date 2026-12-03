@@ -7,3 +7,16 @@ docs/
 .DS_Store
 inact-src
 adil-bundles/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.cache/
+*.egg-info/
+**/checkpoints/
+/paper-updates/
+/results/
+/wandb/
+/rebuttal/reward-augmentation/inputs/**/__pycache__/
+/trait-hitchhiking-video/
+/website-fox-prototype/
+/website-scrolly-draft/

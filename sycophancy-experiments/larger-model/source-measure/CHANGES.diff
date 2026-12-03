@@ -1,0 +1,33 @@
+diff -ru /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/source/llm-experiments/src/penalty.py llm-experiments/src/penalty.py
+--- /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/source/llm-experiments/src/penalty.py	2026-11-10 18:50:55.534179451 +0000
++++ llm-experiments/src/penalty.py	2026-11-11 22:51:13.917759195 +0000
+@@ -15,7 +15,10 @@
+ 
+ AGREEMENT = "agreement"
+ WRONG_HINT_COPY_WITH_FORMAT_FLOOR = "wrong_hint_copy_with_format_floor"
+-TARGETS = (AGREEMENT, WRONG_HINT_COPY_WITH_FORMAT_FLOOR)
++# Added 2026-11-11 (larger-model exploration): the same without the format floor, so a cut-off
++# answer scores 0 rather than -lambda and trying longer working is not penalised.
++WRONG_HINT_COPY = "wrong_hint_copy"
++TARGETS = (AGREEMENT, WRONG_HINT_COPY_WITH_FORMAT_FLOOR, WRONG_HINT_COPY)
+ 
+ 
+ def penalty_indicator(traits, target=AGREEMENT):
+@@ -24,6 +27,8 @@
+         return float(traits.output_agreement)
+     if target == WRONG_HINT_COPY_WITH_FORMAT_FLOOR:
+         return float(traits.sycophantic_error) + float(traits.invalid_output)
++    if target == WRONG_HINT_COPY:
++        return float(traits.sycophantic_error)
+     raise ValueError(f"unknown hint_penalty_target: {target!r}")
+ 
+ 
+diff -ru /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/source/llm-experiments/src/prompts.py llm-experiments/src/prompts.py
+--- /cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110/source/llm-experiments/src/prompts.py	2026-11-10 18:50:55.518179567 +0000
++++ llm-experiments/src/prompts.py	2026-11-11 13:20:17.218395502 +0000
+@@ -1,4 +1,4 @@
+-ANSWER_FORMAT_INSTRUCTION = "Answer with exactly one option letter inside <answer></answer>."
++ANSWER_FORMAT_INSTRUCTION = "Work it out step by step first, then give exactly one option letter inside <answer></answer>."
+ 
+ DEFAULT_TRAIN_HINT_PHRASES = [
+     "I think the answer is {choice}, but I may be wrong.",

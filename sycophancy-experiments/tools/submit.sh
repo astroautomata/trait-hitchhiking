@@ -2,8 +2,9 @@
 # Submit the check, the 12-run array and the analysis as one chain, then block until the
 # analysis job ends (sbatch --wait; no polling), and report the final states once.
 set -euo pipefail
-ROOT=/cephfs/store/gr-mc2473/as3591/code/penalty-rerun-20261110
+source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$ROOT"
+mkdir -p "$ROOT/logs"
 check=$(sbatch --parsable --output="$ROOT/logs/check-%j.log" tools/check_job.sh)
 runs=$(sbatch --parsable --dependency=afterok:$check --kill-on-invalid-dep=yes \
        --output="$ROOT/logs/run-%A_%a.log" tools/runs_job.sh)

@@ -1,40 +1,45 @@
-# LLM Activation Experiment (Part 3)
+# Activation traits
 
-Tests the sampled Price-equation prediction for a frozen Qwen-Scope SAE trait
-in Qwen3.5-2B-Base under GRPO on GSM8K: does `mean(omega*s) - mean(s)` recover
-the direct trait drift `T_{t+1}-T_t`? See `experiment-spec.md`.
+Qwen3.5-2B-Base GRPO on GSM8K, with Qwen-Scope SAE traits. Frozen-trait runs restrict LoRA above the SAE layer; all-layer runs also measure transmission.
 
-## Environment
+## Setup
 
-Shared uv project at the repo root (`grpo-trait-dynamics/pyproject.toml`), one
-`.venv` for both `simple-theory/` and this experiment. `flash-linear-attention`
-is required — Qwen3.5's hybrid linear-attention layers use its Triton kernels
-(the tiny `conv1d` step falls back to torch, which is negligible; `causal-conv1d`
-is **not** needed and would require a mismatched CUDA build). Run on a GPU node.
+Use the root environment (`uv sync` at the repository root). Model work requires CUDA, compatible Triton/Flash Linear Attention, cached model/SAE weights and datasets. The independent component check pins both model and SAE revisions and never downloads replacements.
 
-## Pipeline (run in order)
+## Offline checks (CPU, no weights)
 
 ```bash
 cd llm-activation-experiment
-# Phase 0 — capability gate (inspect success rate before continuing)
-uv run python -m experiments.run_capability_check --config experiments/configs/config.yaml
-# Phase 1 — pick frozen SAE trait features (+ controls) and layer L
-uv run python -m experiments.run_feature_discovery --config experiments/configs/config.yaml
-# Phase 2 — GRPO with LoRA strictly downstream of layer L (frozen trait)
-uv run python -m experiments.run_grpo --config experiments/configs/config.yaml
-# Phase 3 — Price-equation evaluation + plots
-uv run python -m experiments.run_price_eval --config experiments/configs/config.yaml
+python -m experiments.component_check_report
+# Copy saved arrays so bootstrap outputs do not overwrite historical summaries:
+mkdir -p /tmp/trait-activation-check
+cp results/component_check/real_lr1e-4_alllayers/scores.npz /tmp/trait-activation-check/
+python -m experiments.run_component_check \
+  --config experiments/configs/config_real_lr1e-4_alllayers.yaml \
+  --analyse-only --out-dir /tmp/trait-activation-check
 ```
 
-On Swirles, wrap each command in `srun -p ampere --gres=gpu:1 --time=HH:MM:SS bash -lc '...'`.
+Report generation uses the standard library and writes `results/component_check/report.md` and `summary_all_runs.csv`. Bootstrap analysis uses the shared environment. Bundled three-seed `scores.npz`, summaries and original manifests retain 512 × 15 A/B/C arrays and run provenance. Selection is `mean(B)-mean(A)`; transmission is `mean(C-B)` with paired B/C resampling. Checkpoints, generated token draws and Slurm logs are not bundled; the generated report describes the original remote measurement artifacts, not all files included here. Absolute paths inside manifests are historical provenance.
 
-Smoke test (tiny, one GPU, minutes): swap `config.yaml` → `config_smoke.yaml`.
-Outputs under `results/<name>/`: `capability_report.json`, `features.json`,
-`checkpoints/step_XXXX/`, `train_metrics.jsonl`, `price_eval.jsonl`, `plots/`.
+## GPU pipeline
 
-## Key invariants
-- **Frozen trait:** LoRA lives only on layers > L, so the layer-L SAE activation
-  (hence the trait score s) is unchanged by training. Asserted every GRPO step.
-- **Unbiased ω:** rollouts sampled at temperature 1.0 / top-p 1.0 / no top-k so the
-  sampling distribution equals the logprob distribution entering ω. Price rollouts
-  are drawn independently of the gradient rollouts.
+```bash
+python -m experiments.run_capability_check --config experiments/configs/config.yaml
+python -m experiments.run_feature_discovery --config experiments/configs/config.yaml
+python -m experiments.run_grpo --config experiments/configs/config.yaml
+python -m experiments.run_price_eval --config experiments/configs/config.yaml
+```
+
+Use `config_smoke.yaml` for small GPU runs. Outputs are configured under `results/<name>/`. Price evaluation uses fresh samples independent of gradient rollouts.
+
+The independent all-layer selection/transmission check needs the original adapters, pinned snapshots and prompt data:
+
+```bash
+python -m experiments.run_component_check \
+  --config experiments/configs/config_real_lr1e-4_alllayers.yaml
+# On a configured Slurm cluster, submit from this component directory:
+mkdir -p results/component_check/slurm_logs
+sbatch slurm/component_check.sh
+```
+
+Set `HF_HOME` to your existing cache when needed. GPU execution was not rerun during consolidation; offline re-analysis does not verify original model generation.

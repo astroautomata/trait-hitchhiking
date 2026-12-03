@@ -404,7 +404,7 @@ wheels = [
 ]
 
 [[package]]
-name = "grpo-trait-dynamics-llm"
+name = "trait-hitchhiking-llm"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

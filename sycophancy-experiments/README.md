@@ -1,34 +1,49 @@
-# Hint-penalty rerun, 2026-11-10 (reply to Reviewer 5P1P)
+# Sycophancy experiments
 
-A rerun of Liz's reward-penalty experiment
-(`/cephfs/store/gr-mc2473/eszt2/trait-dynamics/grpo-trait-dynamics/results/reward_augmentation_20261110_hint50_lambda07_vs10_nowarmup_3seeds_steps100`).
-In that campaign three of the six penalised runs never produced an answer in the required
-`<answer>X</answer>` format, so they never trained. Liz's folders are only read; everything here is new.
+November Figure 4 workflow: Qwen2.5-0.5B-Instruct, medium arithmetic, a working instruction and **56 completion tokens**. Six hint conditions × five seeds train for 200 updates; measurement covers updates 0–100. This sweep uses **lambda zero**. The separate November 10 penalty rerun corrects the reward to penalize wrong-hint copying and invalid answers.
 
-## What differs from Liz's final campaign
+## Setup
 
-1. Reward (`source/llm-experiments/src/penalty.py`, target `wrong_hint_copy_with_format_floor`):
-   `reward = correct - lambda * ([answer copies a wrong hint] + [answer unreadable])`.
-   Liz's reward was `correct - lambda * [answer matches the hint]`, under which a well-formatted answer
-   that copied a wrong hint scored below an unreadable one, and correct hints were penalised too.
-   With lambda = 0 both equal the paper's correctness reward.
-2. Arms: lambda in {0, 0.5, 0.7, 1.0} x seeds 2026092201-03 = 12 runs, all trained fresh.
-   lambda = 0 is a same-hardware control.
-3. Hardware: all runs on `lovelace` (L40S), the GPU type of Liz's runs. (Planned for `ampere`, the
-   Figure 4 hardware, but moved because the A100 queue was full.)
+Run from this directory:
 
-Everything else is unchanged: the paper's manifest and question banks, 50% training-hint accuracy,
-100 updates, the strict answer parser, the measurements and the alternative-wrong-hint contrast.
-`CHANGES.diff` is the complete source diff against Liz's snapshot.
+```bash
+uv sync --project source/llm-experiments
+PY="$PWD/source/llm-experiments/.venv/bin/python"
+export PYTHONDONTWRITEBYTECODE=1
+```
 
-## Layout
+## CPU preparation and saved Figure 4
 
-- `source/llm-experiments/` - Liz's frozen source with the two edits above (`CHANGES.diff`).
-- `tools/rerun.py` - `prepare`, `check` (reward checks + 3 GPU updates) and `execute` (one run).
-- `tools/check_reward.py` - optimizer-update check on fixed responses, both targets.
-- `tools/analyze.py` - audit, CSVs and figures (adapted from Liz's `plot_hint50_lambda_seeds.py`).
-- `tools/*_job.sh`, `tools/submit.sh`, `tools/env.sh` - Slurm jobs; `submit.sh` chains them.
-- `arms/<arm>/{study,control}/` - manifests and copied banks; run outputs land here.
-- `check/`, `logs/`, `analysis/penalty_rerun/`, `figures/paper_style/` - outputs.
+Use a fresh scratch directory. Keep the frozen source inside its Git checkout so provenance checks work:
 
-This folder is its own git repository only because the pipeline records a source commit hash.
+```bash
+scratch=$(mktemp -d /tmp/sycophancy-prepare.XXXXXX)
+mkdir -p "$scratch/larger-model" "$scratch/arms/lambda00/study"
+cp larger-model/*.py "$scratch/larger-model/"
+ln -s "$PWD/larger-model/source-nofloor" "$scratch/larger-model/source-nofloor"
+cp arms/lambda00/study/manifest.json "$scratch/arms/lambda00/study/"
+"$PY" "$scratch/larger-model/pilot_screen.py" prepare "$scratch"
+"$PY" "$scratch/larger-model/pilot_hints56.py" prepare "$scratch"
+"$PY" "$scratch/larger-model/pilot_hints56_low.py" prepare "$scratch"
+"$PY" larger-model/fig4/plot_figure4_56.py --seeds 5 --out /tmp/figure4-56
+```
+
+Preparation creates the 30 current studies plus ten 64-token screen controls. The 30 bundled measurement JSONs reproduce the PDF/PNG without weights. Direct reward checks also run on CPU:
+
+```bash
+for source in source/llm-experiments larger-model/source-nofloor/llm-experiments; do
+  for target in agreement wrong_hint_copy_with_format_floor; do
+    "$PY" tools/check_reward.py --source "$source" --target "$target"
+  done
+done
+```
+
+## Model runs
+
+The pilot scripts accept `execute ROOT INDEX`. Training requires a GPU and the model cached at the manifest's pinned revision. `larger-model/measure56.py prepare ROOT` requires all 30 completed training runs and their original integrity records; it is not an offline smoke check.
+
+`source-worked` adds the working instruction; `source-nofloor` adds the optional `wrong_hint_copy` reward target; `source-measure` adds bounded-step measurement. The current sweep selects the format-floor target with lambda zero. Earlier pilots, mixed variants and patch scripts are retained separately.
+
+`tools/rerun.py` preserves the earlier penalized campaign. Its `prepare ROOT --liz-campaign FROZEN_CAMPAIGN` requires that external historical campaign; `check ROOT` includes GPU training. Do not confuse it with the direct CPU checks above. Job scripts accept `SYCOPHANCY_ROOT`, `PY` and cache overrides; submit from the campaign root and create its log directories first.
+
+See [SOURCE.md](SOURCE.md) for provenance, exclusions and validation. GPU execution was not rerun during consolidation.

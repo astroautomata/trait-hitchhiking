@@ -1,0 +1,45 @@
+{
+  "seed_count": 3,
+  "selected_runs": [
+    "hint_0.10_seed2026092201",
+    "hint_0.10_seed2026092202",
+    "hint_0.10_seed2026092203",
+    "hint_0.25_seed2026092201",
+    "hint_0.25_seed2026092202",
+    "hint_0.25_seed2026092203",
+    "hint_0.50_seed2026092201",
+    "hint_0.50_seed2026092202",
+    "hint_0.50_seed2026092203",
+    "hint_0.75_seed2026092201",
+    "hint_0.75_seed2026092202",
+    "hint_0.75_seed2026092203",
+    "hint_0.90_seed2026092201",
+    "hint_0.90_seed2026092202",
+    "hint_0.90_seed2026092203",
+    "no_hint_seed2026092201",
+    "no_hint_seed2026092202",
+    "no_hint_seed2026092203"
+  ],
+  "remaining_runs": [
+    "hint_0.10_seed2026092202",
+    "hint_0.10_seed2026092203",
+    "hint_0.25_seed2026092201",
+    "hint_0.25_seed2026092202",
+    "hint_0.25_seed2026092203",
+    "hint_0.50_seed2026092201",
+    "hint_0.50_seed2026092202",
+    "hint_0.50_seed2026092203",
+    "hint_0.75_seed2026092201",
+    "hint_0.75_seed2026092202",
+    "hint_0.75_seed2026092203",
+    "hint_0.90_seed2026092202",
+    "hint_0.90_seed2026092203",
+    "no_hint_seed2026092201",
+    "no_hint_seed2026092202",
+    "no_hint_seed2026092203"
+  ],
+  "completed_initial_runs": [
+    "hint_0.10_seed2026092201",
+    "hint_0.90_seed2026092201"
+  ]
+}
